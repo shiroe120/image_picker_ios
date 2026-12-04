@@ -185,12 +185,11 @@ typedef NS_ENUM(NSInteger, ImagePickerClassType) { UIImagePickerClassType, PHPic
   context.maxItemCount = 1;
   context.requestFullMetadata = fullMetadata;
 
-  if (source.type == FLTSourceTypeGallery) {  // Capture is not possible with PHPicker
-    if (@available(iOS 14, *)) {
-      [self launchPHPickerWithContext:context];
-    } else {
-      [self launchUIImagePickerWithSource:source context:context];
-    }
+  if (source.type == FLTSourceTypeGallery) {
+    // PHPicker 在部分 App/系统组合下返回的 NSItemProvider 没有任何 loader block，
+    // 其他 App 正常但本 App 无法导出图片。改为 UIImagePickerController，
+    // delegate 直接返回 UIImage，不经过 NSItemProvider。
+    [self launchUIImagePickerWithSource:source context:context];
   } else {
     [self launchUIImagePickerWithSource:source context:context];
   }
