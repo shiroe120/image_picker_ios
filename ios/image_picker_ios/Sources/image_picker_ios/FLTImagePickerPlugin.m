@@ -96,8 +96,11 @@ typedef NS_ENUM(NSInteger, ImagePickerClassType) { UIImagePickerClassType, PHPic
 
 - (void)launchPHPickerWithContext:(nonnull FLTImagePickerMethodCallContext *)context
     API_AVAILABLE(ios(14)) {
-  PHPickerConfiguration *config =
-      [[PHPickerConfiguration alloc] initWithPhotoLibrary:PHPhotoLibrary.sharedPhotoLibrary];
+  // 不绑定 PHPhotoLibrary：避免 provider 变成 Photos 文件提供者
+  // （PUPhotosFileProviderItemProvider），该 provider 在部分设备/系统上无法导出 asset，
+  // 表现为所有 UTI 的 load 都返回 "Cannot load representation of type ..."。
+  // 插件本身不使用 assetIdentifier，这里不需要 photoLibrary 配置。
+  PHPickerConfiguration *config = [[PHPickerConfiguration alloc] init];
   config.selectionLimit = context.maxItemCount;
   config.preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent;
   NSMutableArray<PHPickerFilter *> *filters = [[NSMutableArray alloc] init];
