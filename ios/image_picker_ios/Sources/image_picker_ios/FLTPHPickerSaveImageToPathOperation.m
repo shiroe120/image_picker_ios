@@ -17,6 +17,7 @@ API_AVAILABLE(ios(14))
 @property(strong, nonatomic) NSNumber *maxWidth;
 @property(strong, nonatomic) NSNumber *desiredImageQuality;
 @property(assign, nonatomic) BOOL requestFullMetadata;
+@property(strong, nonatomic) NSMutableArray<NSString *> *attemptLog;
 
 - (void)loadImageFromProvider:(NSItemProvider *)provider API_AVAILABLE(ios(14));
 - (void)tryDataAtIndex:(NSUInteger)index
@@ -128,6 +129,7 @@ API_AVAILABLE(ios(14))
 /// 这里改成按具体类型（public.png / public.jpeg / public.heic ...）逐个尝试。
 - (void)loadImageFromProvider:(NSItemProvider *)provider API_AVAILABLE(ios(14)) {
   NSLog(@"[image_picker_ios] registeredTypes=%@", provider.registeredTypeIdentifiers);
+  self.attemptLog = [NSMutableArray array];
 
   NSMutableArray<NSString *> *identifiers = [NSMutableArray array];
   for (NSString *identifier in provider.registeredTypeIdentifiers) {
@@ -160,6 +162,11 @@ API_AVAILABLE(ios(14))
                                     if (data.length > 0) {
                                       [self processImage:data];
                                     } else {
+                                      [self.attemptLog
+                                          addObject:[NSString
+                                                        stringWithFormat:@"data(%@)=%@", identifier,
+                                                                         error.localizedDescription
+                                                                             ?: @"nil"]];
                                       [self tryDataAtIndex:index + 1
                                                identifiers:identifiers
                                                   provider:provider];
@@ -186,6 +193,11 @@ API_AVAILABLE(ios(14))
                                     if (data.length > 0) {
                                       [self processImage:data];
                                     } else {
+                                      [self.attemptLog
+                                          addObject:[NSString
+                                                        stringWithFormat:@"file(%@)=%@", identifier,
+                                                                         error.localizedDescription
+                                                                             ?: @"nil"]];
                                       [self tryFileAtIndex:index + 1
                                                identifiers:identifiers
                                                   provider:provider];
@@ -206,10 +218,17 @@ API_AVAILABLE(ios(14))
               }
 
               FlutterError *flutterError =
-                  [FlutterError errorWithCode:@"invalid_image"
-                                      message:error.localizedDescription
-                                              ?: @"Cannot load image data."
-                                      details:error.domain];
+                  [FlutterError
+                      errorWithCode:@"invalid_image"
+                            message:[NSString
+                                        stringWithFormat:@"tarran-fork failed; types=[%@]; attempts=[%@]; "
+                                                         @"object=%@",
+                                                         [provider.registeredTypeIdentifiers
+                                                             componentsJoinedByString:@","],
+                                                         [self.attemptLog
+                                                             componentsJoinedByString:@" | "],
+                                                         error.localizedDescription ?: @"nil"]
+                            details:error.domain];
               [self completeOperationWithPath:nil error:flutterError];
             }];
 }
